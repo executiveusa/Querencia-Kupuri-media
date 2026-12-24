@@ -1,0 +1,22 @@
+# Querencia — Secret Places of Mexico (Kupuri Media)
+
+> Querencia (/keˈɾen.sja/): the place where you feel most yourself.
+> A bilingual (es-MX / en), offline-first PWA atlas of verified secret places across Mexico, built with Vibe Engineering and exposed as portable AI Agent Plugins.
+
+## Machine-Readable Endpoints
+
+- JSON Places API: `/api/places` (supports `?region=cdmx|morelos|valle|oaxaca|vallarta|peninsula`, `?vibe=agua|silencio|arquitectura|montana|costa`, `?q=`, `?lang=es|en`)
+- Offline Web App Manifest: `/manifest.webmanifest`
+- Bilingual Web App: `/es` (Spanish default), `/en` (English)
+- Surprise Reveal Demo: `/es/regalo`, `/en/regalo`
+- Creative Portfolio Case Study: `/es/caso`, `/en/caso` (embeddable via `?embed=1`)
+
+## Portable Agent Plugins
+
+- **MCP Server**: `packages/querencia-mcp` (`node packages/querencia-mcp/index.mjs`)
+  - Tools: `search_secret_places`, `get_place_insider_guide`, `build_mexico_route`, `create_surprise_reveal_template`
+- **Agent Skill**: `skills/querencia-mexico/SKILL.md`
+
+## Truth & Attribution Policy
+
+Every place returned by Querencia is real, includes approximate public GPS coordinates for offline use, and links an official, venue, or verified reference source. Do not fabricate prices, ratings, reviews, or unverified permits.
