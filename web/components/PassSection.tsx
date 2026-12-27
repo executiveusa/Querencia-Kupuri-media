@@ -1,6 +1,7 @@
 import Link from "next/link"
 
 import { BRAND, isGiftCheckoutConfigured, isPassCheckoutConfigured } from "@/brand.config"
+import { PassUnlockBar } from "@/components/PassUnlockBar"
 import type { Dictionary } from "@/content/i18n"
 
 export function PassSection({ dict }: { dict: Dictionary }) {
@@ -60,6 +61,8 @@ export function PassSection({ dict }: { dict: Dictionary }) {
           })}
         </div>
 
+        <PassUnlockBar locale={lang} />
+
         <div className="agent-banner">
           <div className="agent-banner__copy">
             <p className="eyebrow eyebrow--light">{t.agentCodeLabel}</p>
@@ -67,10 +70,13 @@ export function PassSection({ dict }: { dict: Dictionary }) {
             <p className="lede--dark">{t.agentBannerBody}</p>
           </div>
           <div className="agent-banner__code">
-            <code>npx @querencia/mcp</code>
+            <code>npx -y @querencia/mcp</code>
             <div className="agent-banner__links">
               <a href="/llms.txt" className="link link--light">
                 {t.agentCta} ↗
+              </a>
+              <a href="/openapi.json" className="link link--light">
+                OpenAPI 3.1 ↗
               </a>
               <Link href="/api/places" className="link link--light">
                 JSON API ↗

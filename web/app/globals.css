@@ -1866,3 +1866,45 @@ legend,
 .stop {
   scroll-margin-top: calc(var(--header-h) + var(--safe-top) + 24px);
 }
+
+/* ---------- Querencia Pass License Unlock Bar ---------- */
+.unlock-bar {
+  margin-top: 24px;
+  padding: 20px 24px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.unlock-bar__form {
+  display: grid;
+  gap: 10px;
+}
+.unlock-bar__label {
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(245, 245, 247, 0.88);
+}
+.unlock-bar__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.unlock-bar__input {
+  flex: 1 1 240px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+}
+.unlock-bar__active {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #a9e5c6;
+}

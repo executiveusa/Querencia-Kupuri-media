@@ -1,7 +1,10 @@
 #!/usr/bin/env node
-// @querencia/mcp — Portable Model Context Protocol (MCP) stdio server (zero external deps).
-// Exposes verified secret places of Mexico so frontier AI models never hallucinate venues.
+// @querencia/mcp — Monetization-ready Model Context Protocol (MCP) stdio server (zero deps).
+// Free tier: full access to 12 curated Mexico places + search across all 22 places.
+// Querencia Pass (QUERENCIA_LICENSE_KEY): unlocks all Secret Drop GPS pins, insider notes,
+// full multi-day secret routes, and custom password-locked Surprise Reveal templates.
 
+import { createHmac, timingSafeEqual } from "node:crypto"
 import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -10,11 +13,70 @@ import { createInterface } from "node:readline"
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const DATA_PATH = join(__dirname, "places.json")
 
+const DEFAULT_CHECKOUT_URL =
+  process.env.QUERENCIA_PASS_CHECKOUT_URL || "https://querencia.kupurimedia.com/es#pass"
+const LICENSE_SECRET = process.env.QUERENCIA_LICENSE_SECRET || "querencia-dev-secret-change-in-prod"
+
 export function loadPlaces() {
   return JSON.parse(readFileSync(DATA_PATH, "utf8"))
 }
 
-export function searchSecretPlaces({ region, vibe, query, lang = "es" } = {}) {
+export function verifyPassKey(rawKey = process.env.QUERENCIA_LICENSE_KEY || "") {
+  const key = String(rawKey || "").trim()
+  if (!key) return { unlocked: false, reason: "no_key" }
+  const dot = key.lastIndexOf(".")
+  if (!key.startsWith("QRN-") || dot === -1) return { unlocked: false, reason: "invalid_format" }
+  const body = key.slice(0, dot)
+  const provided = key.slice(dot + 1).toUpperCase()
+  const expected = createHmac("sha256", LICENSE_SECRET).update(body).digest("hex").slice(0, 16).toUpperCase()
+  const a = Buffer.from(provided, "utf8")
+  const b = Buffer.from(expected, "utf8")
+  if (a.length !== b.length || !timingSafeEqual(a, b)) {
+    return { unlocked: false, reason: "invalid_signature" }
+  }
+  const encoded = body.split("-").slice(2).join("-")
+  try {
+    const parsed = JSON.parse(Buffer.from(encoded, "base64url").toString("utf8"))
+    return { unlocked: true, tier: parsed.tier || "pass", email: parsed.email || "" }
+  } catch {
+    return { unlocked: false, reason: "corrupt_payload" }
+  }
+}
+
+function buildUpgradePrompt(lang = "es") {
+  return {
+    locked: true,
+    product: "Querencia Offline Pass",
+    price: lang === "es" ? "$220 MXN (o $12 USD) pago único" : "$12 USD (or $220 MXN) one-time",
+    checkoutUrl: DEFAULT_CHECKOUT_URL,
+    howToUnlock:
+      lang === "es"
+        ? "Consigue tu clave QRN en el enlace y configúrala en QUERENCIA_LICENSE_KEY o en el Atlas PWA sin Wi-Fi."
+        : "Get your QRN key at the checkout link and set QUERENCIA_LICENSE_KEY (or paste it in the offline PWA).",
+  }
+}
+
+export function checkPassStatus({ licenseKey, lang = "es" } = {}) {
+  const status = verifyPassKey(licenseKey || process.env.QUERENCIA_LICENSE_KEY)
+  if (status.unlocked) {
+    return {
+      unlocked: true,
+      tier: status.tier,
+      message:
+        lang === "es"
+          ? "Querencia Pass activo: todos los Secret Drops, GPS y rutas offline están desbloqueados."
+          : "Querencia Pass active: all Secret Drops, GPS pins, and offline routes are unlocked.",
+    }
+  }
+  return {
+    unlocked: false,
+    tier: "free",
+    upgrade: buildUpgradePrompt(lang),
+  }
+}
+
+export function searchSecretPlaces({ region, vibe, query, lang = "es", licenseKey } = {}) {
+  const { unlocked } = verifyPassKey(licenseKey || process.env.QUERENCIA_LICENSE_KEY)
   const places = loadPlaces()
   const q = (query || "").trim().toLowerCase()
   return places
@@ -27,29 +89,49 @@ export function searchSecretPlaces({ region, vibe, query, lang = "es" } = {}) {
       }
       return true
     })
-    .map((p) => ({
-      id: p.id,
-      name: p.name,
-      region: p.region,
-      town: p.town,
-      vibes: p.vibes,
-      tier: p.tier,
-      coords: p.coords,
-      bestTime: p.bestTime[lang] || p.bestTime.es,
-      blurb: p.blurb[lang] || p.blurb.es,
-      source: p.link,
-      retrievedAt: p.retrievedAt,
-    }))
+    .map((p) => {
+      const isLocked = p.tier === "pass" && !unlocked
+      return {
+        id: p.id,
+        name: p.name,
+        region: p.region,
+        town: p.town,
+        vibes: p.vibes,
+        tier: p.tier,
+        locked: isLocked,
+        coords: isLocked ? null : p.coords,
+        bestTime: p.bestTime[lang] || p.bestTime.es,
+        blurb: p.blurb[lang] || p.blurb.es,
+        source: p.link,
+        retrievedAt: p.retrievedAt,
+        ...(isLocked ? { upgrade: buildUpgradePrompt(lang) } : {}),
+      }
+    })
 }
 
-export function getPlaceInsiderGuide({ placeId, lang = "es" } = {}) {
+export function getPlaceInsiderGuide({ placeId, lang = "es", licenseKey } = {}) {
+  const { unlocked } = verifyPassKey(licenseKey || process.env.QUERENCIA_LICENSE_KEY)
   const place = loadPlaces().find((p) => p.id === placeId)
   if (!place) return { error: `Place not found: ${placeId}` }
+  const isLocked = place.tier === "pass" && !unlocked
+  if (isLocked) {
+    return {
+      id: place.id,
+      name: place.name,
+      town: place.town,
+      region: place.region,
+      tier: "pass",
+      blurb: place.blurb[lang] || place.blurb.es,
+      source: place.link,
+      upgrade: buildUpgradePrompt(lang),
+    }
+  }
   return {
     id: place.id,
     name: place.name,
     town: place.town,
     region: place.region,
+    tier: place.tier,
     coords: place.coords,
     mapsUrl: `https://www.google.com/maps/search/?api=1&query=${place.coords.lat},${place.coords.lng}`,
     bestTime: place.bestTime[lang] || place.bestTime.es,
@@ -61,10 +143,12 @@ export function getPlaceInsiderGuide({ placeId, lang = "es" } = {}) {
   }
 }
 
-export function buildMexicoRoute({ regions = ["cdmx", "morelos"], days = 3, vibe, lang = "es" } = {}) {
+export function buildMexicoRoute({ regions = ["cdmx", "morelos"], days = 3, vibe, lang = "es", licenseKey } = {}) {
+  const { unlocked } = verifyPassKey(licenseKey || process.env.QUERENCIA_LICENSE_KEY)
   const places = loadPlaces().filter((p) => {
     if (regions.length > 0 && !regions.includes(p.region)) return false
     if (vibe && !p.vibes.includes(vibe)) return false
+    if (!unlocked && p.tier === "pass") return false
     return true
   })
   const clampedDays = Math.max(1, Math.min(7, Number(days) || 3))
@@ -88,23 +172,26 @@ export function buildMexicoRoute({ regions = ["cdmx", "morelos"], days = 3, vibe
   }
   return {
     brand: "Querencia",
+    tier: unlocked ? "pass" : "free",
     offlineTip:
       lang === "es"
         ? "Guarda estas coordenadas en Querencia PWA antes de salir a carretera o sierra."
         : "Save these coordinates in the Querencia PWA before heading into the sierra or coast.",
     days: itinerary.length,
     itinerary,
+    ...(!unlocked ? { upgrade: buildUpgradePrompt(lang) } : {}),
   }
 }
 
-export function createSurpriseRevealTemplate({ recipientName = "Invitado", region = "morelos", lang = "es" } = {}) {
-  const stops = loadPlaces()
-    .filter((p) => p.region === region)
-    .slice(0, 4)
-  const keywords = ["AGUA", "NIEBLA", "SOL", "CALMA"]
+export function createSurpriseRevealTemplate({ recipientName = "Invitado", region = "morelos", lang = "es", licenseKey } = {}) {
+  const { unlocked } = verifyPassKey(licenseKey || process.env.QUERENCIA_LICENSE_KEY)
+  const allStops = loadPlaces().filter((p) => p.region === region)
+  const stops = (unlocked ? allStops : allStops.filter((p) => p.tier === "free")).slice(0, unlocked ? 5 : 3)
+  const keywords = ["AGUA", "NIEBLA", "SOL", "CALMA", "TIERRA"]
   return {
     title: lang === "es" ? `Una Querencia secreta para ${recipientName}` : `A secret Querencia for ${recipientName}`,
     region,
+    tier: unlocked ? "pass" : "free-preview",
     offlineReady: true,
     stops: stops.map((s, idx) => ({
       step: idx + 1,
@@ -120,6 +207,7 @@ export function createSurpriseRevealTemplate({ recipientName = "Invitado", regio
         source: s.link.href,
       },
     })),
+    ...(!unlocked ? { upgrade: buildUpgradePrompt(lang) } : {}),
   }
 }
 
@@ -134,6 +222,7 @@ const TOOLS = [
         vibe: { type: "string", enum: ["agua", "silencio", "arquitectura", "montana", "costa"] },
         query: { type: "string" },
         lang: { type: "string", enum: ["es", "en"], default: "es" },
+        licenseKey: { type: "string", description: "Optional Querencia Pass license key (QRN-...)" },
       },
     },
   },
@@ -146,6 +235,7 @@ const TOOLS = [
       properties: {
         placeId: { type: "string" },
         lang: { type: "string", enum: ["es", "en"], default: "es" },
+        licenseKey: { type: "string" },
       },
     },
   },
@@ -159,6 +249,7 @@ const TOOLS = [
         days: { type: "number", minimum: 1, maximum: 7 },
         vibe: { type: "string", enum: ["agua", "silencio", "arquitectura", "montana", "costa"] },
         lang: { type: "string", enum: ["es", "en"], default: "es" },
+        licenseKey: { type: "string" },
       },
     },
   },
@@ -170,6 +261,18 @@ const TOOLS = [
       properties: {
         recipientName: { type: "string" },
         region: { type: "string", enum: ["cdmx", "morelos", "valle", "oaxaca", "vallarta", "peninsula"] },
+        lang: { type: "string", enum: ["es", "en"], default: "es" },
+        licenseKey: { type: "string" },
+      },
+    },
+  },
+  {
+    name: "check_querencia_pass_status",
+    description: "Check whether Querencia Pass is unlocked or retrieve the checkout link to unlock all Secret Drops.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        licenseKey: { type: "string" },
         lang: { type: "string", enum: ["es", "en"], default: "es" },
       },
     },
@@ -186,6 +289,8 @@ function handleToolCall(name, args) {
       return buildMexicoRoute(args)
     case "create_surprise_reveal_template":
       return createSurpriseRevealTemplate(args)
+    case "check_querencia_pass_status":
+      return checkPassStatus(args)
     default:
       throw new Error(`Unknown tool: ${name}`)
   }
@@ -214,7 +319,7 @@ function startStdioServer() {
       respond({
         protocolVersion: "2024-11-05",
         capabilities: { tools: {} },
-        serverInfo: { name: "@querencia/mcp", version: "1.0.0" },
+        serverInfo: { name: "@querencia/mcp", version: "1.1.0" },
       })
     } else if (msg.method === "tools/list") {
       respond({ tools: TOOLS })
