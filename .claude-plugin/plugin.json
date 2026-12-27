@@ -1,0 +1,22 @@
+{
+  "name": "querencia-mexico",
+  "version": "1.1.0",
+  "description": "Curated secret places of Mexico, offline GPS guides, and password-locked surprise trip reveals for AI agents (MCP + Skill).",
+  "author": {
+    "name": "Kupuri Media",
+    "email": "hola@kupurimedia.com",
+    "url": "https://github.com/executiveusa/Querencia-Kupuri-media"
+  },
+  "license": "MIT",
+  "keywords": ["mexico", "travel", "secret-places", "offline", "mcp", "querencia", "kupuri-media"],
+  "skills": ["./skills/querencia-mexico"],
+  "mcpServers": {
+    "querencia": {
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/packages/querencia-mcp/index.mjs"],
+      "env": {
+        "QUERENCIA_LICENSE_KEY": "${QUERENCIA_LICENSE_KEY}"
+      }
+    }
+  }
+}

@@ -1,0 +1,31 @@
+icmr_version: "1.0"
+
+identity:
+  name: "Querencia — Kupuri Media"
+  purpose: "Deliver a verified, offline-first Mexico Secret Places PWA, layered scroll-world showcase, portable AI Agent Plugin suite, and flagship creative-track portfolio case study."
+  mode: "greenfield-migration"
+  upstream_house: "https://github.com/executiveusa/vibe-engineering"
+
+truth_rules:
+  - "Every place in web/content/places.ts has a verified outbound source and retrievedAt date."
+  - "Generated editorial plates are explicitly labeled as editorial art, never as venue photographs."
+  - "No fabricated reviews, ratings, prices, or partner claims."
+  - "Checkout and WhatsApp links are env-configured and guarded when unset."
+
+routing:
+  entry: "AGENTS.md"
+  workspace_contract: "CONTEXT.md"
+  web_app: "web/"
+  mcp_server: "packages/querencia-mcp/"
+  agent_skill: "skills/querencia-mexico/SKILL.md"
+
+verification:
+  web:
+    - "pnpm lint"
+    - "pnpm typecheck"
+    - "pnpm build"
+  mcp:
+    - "npm test"
+  runtime:
+    - "Desktop (1440x900) and Mobile (390x844) browser inspection with zero console errors and zero horizontal overflow"
+    - "Offline PWA verification (Service Worker + IndexedDB passport + offline places)"

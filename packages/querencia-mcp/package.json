@@ -1,0 +1,14 @@
+{
+  "name": "@querencia/mcp",
+  "version": "1.0.0",
+  "description": "Portable MCP server exposing verified secret places of Mexico, offline routes, and surprise reveal templates for AI agents.",
+  "type": "module",
+  "bin": {
+    "querencia-mcp": "./index.mjs"
+  },
+  "scripts": {
+    "start": "node ./index.mjs",
+    "test": "node --test ./index.test.mjs"
+  },
+  "license": "MIT"
+}

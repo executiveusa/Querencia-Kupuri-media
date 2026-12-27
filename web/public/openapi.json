@@ -1,0 +1,81 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Querencia — Secret Places of Mexico API",
+    "version": "1.1.0",
+    "description": "Verified secret places across Mexico with offline GPS coordinates, mood filtering, permit notices, and Querencia Pass license verification."
+  },
+  "servers": [
+    {
+      "url": "https://querencia.kupurimedia.com",
+      "description": "Production Querencia API"
+    }
+  ],
+  "paths": {
+    "/api/places": {
+      "get": {
+        "operationId": "searchSecretPlaces",
+        "summary": "Search curated secret places in Mexico",
+        "description": "Returns verified places across 6 Mexican regions. Pass-tier Secret Drop GPS and insider notes unlock with a Querencia Pass key in the x-querencia-key header.",
+        "parameters": [
+          {
+            "name": "region",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["cdmx", "morelos", "valle", "oaxaca", "vallarta", "peninsula"] }
+          },
+          {
+            "name": "vibe",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["agua", "silencio", "arquitectura", "montana", "costa"] }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["es", "en"], "default": "es" }
+          },
+          {
+            "name": "x-querencia-key",
+            "in": "header",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Optional Querencia Pass license key (QRN-...)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Curated list of verified Mexican places"
+          }
+        }
+      }
+    },
+    "/api/license/verify": {
+      "post": {
+        "operationId": "verifyQuerenciaPass",
+        "summary": "Verify a Querencia Pass license key",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["key"],
+                "properties": {
+                  "key": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Valid Querencia Pass key" },
+          "401": { "description": "Invalid or unrecognized key" }
+        }
+      }
+    }
+  }
+}
